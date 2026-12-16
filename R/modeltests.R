@@ -337,6 +337,8 @@ evaluateRuns <- function(model, # nolint: cyclocomp_linter.
               !any(grepl("comp_with_.*.pdf", dir()))) {
           message("Calling compareScenarios2 with ", fullPathToThisRun, " and ", fullPathToLastRun)
           outFileName <- paste0("comp_with_", lastRun)
+          # run Rscript inside the piam-apptainer container on the compute node, if set
+          hookedRscript <- trimws(paste(Sys.getenv("RSCRIPT_SLURM_HOOK", unset = ""), "Rscript"))
           cs2com <- paste0(
                            "sbatch --qos=standby",
                            " --job-name=", outFileName,
@@ -344,7 +346,7 @@ evaluateRuns <- function(model, # nolint: cyclocomp_linter.
                            " --output=", fullPathToThisRun, "/", outFileName, ".out",
                            " --error=", fullPathToThisRun, "/", outFileName, ".out",
                            " --mail-type=END --time=200 --mem-per-cpu=8000",
-                           " --wrap=\"Rscript scripts/cs2/run_compareScenarios2.R",
+                           " --wrap=\"", hookedRscript, " scripts/cs2/run_compareScenarios2.R",
                            " outputdirs=", paste(c(fullPathToThisRun, fullPathToLastRun), collapse = ","),
                            " profileName=default",
                            " outFileName=", outFileName,
