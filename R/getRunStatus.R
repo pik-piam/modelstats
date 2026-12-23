@@ -141,8 +141,8 @@ getRunStatus <- function(mydir = dir(), sort = "nf", user = NULL, detailed = TRU
     cm_iteration_max <- cfg$gms$cm_iteration_max
     if (isTRUE(cfg$gms$cm_nash_autoconverge > 0) && grepl("nash", out[i, "RunType"])) {
       if (file.exists(fullgms)) {
-        cm_iteration_max <- suppressWarnings(system(paste0("tac '", fullgms, "' | grep -m 1 'cm_iteration_max = [1-9].*.;[ ]*$'"), intern = TRUE))
-        cm_iteration_max <- sub(";[ ]*", "", sub("^.*.= ", "", cm_iteration_max))
+        cm_iteration_max <- suppressWarnings(system(paste0("tac '", fullgms, "' | grep -m 1 'cm_iteration_max = [1-9].*;'"), intern = TRUE))
+        cm_iteration_max <- sub("^.*cm_iteration_max = ([0-9]+);.*$", "\\1", cm_iteration_max)
       }
     }
 
@@ -278,11 +278,11 @@ getRunStatus <- function(mydir = dir(), sort = "nf", user = NULL, detailed = TRU
     out[i, "Conv"] <- "NA"
     if (exists("cfg") && isTRUE(grepl("nash", out[i, "RunType"])) && length(latest_gdx) > 0) {
       iter_no  <- try(as.numeric(readGDX(gdx = latest_gdx, "o_iterationNumber", format = "simplest")), silent = TRUE)
-      s80_bool <- try(as.numeric(readGDX(gdx = latest_gdx, "s80_bool", type = "Parameter", format = "simplest")), silent = TRUE)
-      if (! inherits(s80_bool, "try-error") && ! inherits(iter_no, "try-error")) {
-        if (s80_bool == 1) {
+      sm_runConverged <- try(as.numeric(readGDX(gdx = latest_gdx, c("sm_runConverged", "s80_converged", "s80_bool"), type = "Parameter", format = "simplest")), silent = TRUE)
+      if (! inherits(sm_runConverged, "try-error") && ! inherits(iter_no, "try-error")) {
+        if (sm_runConverged == 1) {
           out[i, "Conv"] <- if (file.exists(gdx_non_optimal)) "converged (had INFES)" else "converged"
-        } else if (s80_bool == 0 && as.numeric(cm_iteration_max) == iter_no) {
+        } else if (sm_runConverged == 0 && isTRUE(as.numeric(cm_iteration_max) == iter_no)) {
           out[i, "Conv"] <- "not_converged"
         } else {
           p80_repy <- try(readGDX(gdx = latest_gdx, "p80_repy"), silent = TRUE)
